@@ -4,7 +4,6 @@ import { NitroliteStore, WalletStore } from "../store";
 import { useStore } from "../store/storeUtils";
 import { parseTokenUnits } from "./utils/tokenDecimals";
 import { useWebSocketContext } from "../context/WebSocketContext";
-import type { State } from "@erc7824/nitrolite";
 import { USDC_ADDRESS } from '../context/NitroliteClientWrapper';
 
 // Define localStorage keys
@@ -14,8 +13,6 @@ const STORAGE_KEYS = {
     CHANNEL_ID: "nitrolite_channel_id",
 };
 
-const EMPTY_STATE_DATA = "0x";
-
 /**
  * Custom hook for managing Nitrolite channels
  */
@@ -23,7 +20,7 @@ export function useChannel() {
     const [isLoading, setIsLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
 
-    const { currentNitroliteChannel, setNitroliteChannel } = useWebSocketContext();
+    const { currentNitroliteChannel } = useWebSocketContext();
     const walletState = useStore(WalletStore.state);
 
     /**
@@ -45,22 +42,6 @@ export function useChannel() {
         console.log("No existing channel found");
         return { exists: false };
     }, [walletState.channelOpen]);
-
-    /**
-     * Save channel state to localStorage
-     */
-    const saveChannelToStorage = useCallback((state: State, channelId: string) => {
-        try {
-            const stateData = JSON.stringify(state, (_, value) => (typeof value === "bigint" ? value.toString() + "n" : value));
-
-            localStorage.setItem(STORAGE_KEYS.CHANNEL_STATE, stateData);
-            localStorage.setItem(STORAGE_KEYS.CHANNEL_ID, channelId);
-
-            console.log("Saved channel data to localStorage");
-        } catch (error) {
-            console.error("Failed to save channel to localStorage:", error);
-        }
-    }, []);
 
     /**
      * Create a new Nitrolite channel
@@ -103,19 +84,10 @@ export function useChannel() {
                 console.log("Available client methods:", Object.keys(client));
 
                 const amountBigInt = parseTokenUnits(tokenAddress, amount);
-                const result = await client.createChannel(USDC_ADDRESS, {
-                    initialAllocationAmounts: [amountBigInt, BigInt(0)],
-                    stateData: EMPTY_STATE_DATA,
-                });
-
-                saveChannelToStorage(result.initialState, result.channelId);
+                await client.deposit(USDC_ADDRESS, amountBigInt);
                 WalletStore.setChannelOpen(true);
 
-                if (setNitroliteChannel && result) {
-                    setNitroliteChannel(result as any);
-                }
-
-                return result;
+                return { success: true };
             } catch (error) {
                 console.error("Error creating channel:", error);
                 setError(error instanceof Error ? error.message : String(error));
@@ -125,7 +97,7 @@ export function useChannel() {
                 setIsLoading(false);
             }
         },
-        [checkForExistingChannel, saveChannelToStorage, setNitroliteChannel]
+        [checkForExistingChannel]
     );
 
     /**

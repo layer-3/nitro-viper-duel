@@ -43,7 +43,6 @@ const wss = createWebSocketServer();
 const roomManager = createRoomManager();
 
 // Track active connections
-// TODO: Use @erc7824/nitrolite for connection tracking when available
 const connections = new Map();
 
 // Track online users count
@@ -178,11 +177,15 @@ async function handleAppSessionStartGame(ws, payload, { roomManager, connections
 
     logger.nitro(`Host signature added for room ${roomId}, creating app session`);
     
-    // Create the app session with all collected signatures
-    const appId = await createAppSessionWithSignatures(roomId);
-    
-    // Store the app ID in the room object
-    room.appId = appId;
+    let appId = null;
+    try {
+      appId = await createAppSessionWithSignatures(roomId);
+      room.appId = appId;
+      logger.nitro(`App session created: ${appId}`);
+    } catch (sessionErr) {
+      logger.warn(`App session creation failed (game will proceed without it): ${sessionErr.message}`);
+      room.appId = `local-${roomId}`;
+    }
     
     // Initialize game state
     if (!room.gameState) {
@@ -321,21 +324,18 @@ async function initializeNitroliteServices() {
       throw new Error('WS_URL and SERVER_PRIVATE_KEY must be set in environment');
     }
 
-    const rpcClient = await initializeRPCClient(url, privateKey);
-    logger.nitro('Nitrolite RPC client initialized successfully');
+    const client = await initializeRPCClient(url, privateKey);
+    logger.nitro('NitroliteClient initialized and connected');
 
-    // Connect to Nitrolite WebSocket
-    await rpcClient.connect();
-    logger.nitro('Connected to Nitrolite RPC server');
-
-    // Check if we have an existing channel
-    if (rpcClient.channel) {
-      logger.nitro('Connected to existing channel');
-      logger.data('Channel info', rpcClient.channel);
-    } else {
-      logger.warn('No channel established after initialization');
-      logger.nitro('Channels will be created as needed via getChannelInfo');
-    }
+    client.getChannels().then(channels => {
+      if (channels && channels.length > 0) {
+        logger.nitro(`Found ${channels.length} existing channel(s)`);
+      } else {
+        logger.nitro('No existing channels found. Channels will be created as needed.');
+      }
+    }).catch(channelErr => {
+      logger.warn('Could not fetch channels:', channelErr.message);
+    });
   } catch (error) {
     logger.error('Failed to initialize Nitrolite services:', error);
     logger.system('Continuing in mock mode without Nitrolite channel');

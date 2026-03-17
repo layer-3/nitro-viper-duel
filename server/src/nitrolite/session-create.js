@@ -16,7 +16,7 @@
  * ============================================================================
  */
 
-import { createAppSessionMessage } from "@erc7824/nitrolite";
+import { createAppSessionMessage } from '@yellow-org/sdk-compat';
 import { ethers } from 'ethers';
 import logger from '../utils/logger.js';
 import { getRPCClient } from './client.js';
@@ -59,9 +59,6 @@ export async function generateAppSessionMessage(roomId, participantA, participan
     if (!rpcClient) {
       throw new Error('RPC client not initialized');
     }
-
-    // Ensure WebSocket is connected
-    await rpcClient.ensureConnected();
 
     // Use session key address (what we sign with), not wallet address
     const serverAddress = ethers.getAddress(rpcClient.sessionKey.address);

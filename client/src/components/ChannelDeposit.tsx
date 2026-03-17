@@ -18,7 +18,7 @@ export function ChannelDeposit() {
     const [error, setError] = useState<string | null>(null);
     const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
-    const { createChannel, depositToChannel, isChannelOpen } = useChannel();
+    const { depositToChannel, isChannelOpen } = useChannel();
     const wallet = useStore(WalletStore.state);
 
     // Fixed amount, no change handler needed
@@ -34,11 +34,7 @@ export function ChannelDeposit() {
         setSuccessMessage(null);
 
         try {
-            // Then deposit to it
             await depositToChannel(USDC_ADDRESS, amount);
-
-            // First create a channel
-            await createChannel(USDC_ADDRESS, amount);
 
             setSuccessMessage(`Successfully created channel and deposited ${amount} USDC`);
         } catch (err) {

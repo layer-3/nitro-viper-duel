@@ -26,7 +26,7 @@ import {
     RPCMethod,
     parseAnyRPCResponse,
     createECDSAMessageSigner
-} from "@erc7824/nitrolite";
+} from '@yellow-org/sdk-compat';
 import logger from "../utils/logger.js";
 import { createNitroliteWalletClient, generateKeyPair } from "./signer.js";
 
@@ -83,7 +83,7 @@ export async function authenticateWithSessionKey(ws, walletAddress, privateKey, 
         app_name: "Viper Duel",
         application: walletAddress,
         session_key: sessionKey.address,
-        expire: expire,
+        expires_at: expire,
         scope: "all",
     };
 

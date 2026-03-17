@@ -1,6 +1,6 @@
 import { useState, useCallback } from "react";
 import { useWebSocketContext } from "../context/WebSocketContext";
-import { createECDSAMessageSigner } from "@erc7824/nitrolite";
+import { createECDSAMessageSigner } from '@yellow-org/sdk-compat';
 import type { AppSessionSignatureRequestMessage, AppSessionStartGameRequestMessage } from "../types";
 
 /**
