@@ -174,7 +174,7 @@ export async function generateAppSessionMessage(roomId, participantA, participan
     // Generate message for signing
     // Use session signer for RPC messages
     const sign = rpcClient.sessionSigner || rpcClient.signMessage.bind(rpcClient);
-    logger.debug('Using session signer:', rpcClient);
+    logger.debug('Using session signer');
     logger.nitro('Creating app session message...');
     const signedMessage = await createAppSessionMessage(sign, appSessionData);
     const parsedMessage = JSON.parse(signedMessage);
@@ -198,7 +198,6 @@ export async function generateAppSessionMessage(roomId, participantA, participan
     logger.nitro('Participants must sign this EXACT array structure');
     logger.nitro('═══════════════════════════════════════════════════════');
     logger.data('Request to sign:', requestToSign);
-    logger.data('Server signature:', serverSignature);
     logger.data('App definition:', appDefinition);
 
     // Store as pending

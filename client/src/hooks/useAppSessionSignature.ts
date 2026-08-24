@@ -32,12 +32,11 @@ export function useAppSessionSignature(
                 // The server already created the message, we just need to sign it
                 // Use the session key (generated during authentication) for signing
                 const signer = createECDSAMessageSigner(sessionKey.privateKey as `0x${string}`);
-                console.log("Client signing requestToSign with session key:", sessionKey.address);
-                console.log("Request to sign:", requestToSign);
+                console.log("Signing the server-provided request with session key:", sessionKey.address);
 
                 // Sign the requestToSign array directly
                 const signature = await signer(requestToSign);
-                console.log("Client signature created:", signature);
+                console.log("Client signature created");
 
                 // Send signature to server
                 if (messageType === "appSession:signature" && sendSignature) {

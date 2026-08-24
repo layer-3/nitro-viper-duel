@@ -106,7 +106,7 @@ export function createNitroliteWalletClient(privateKey) {
 
                     const signature = await wallet.signTypedData(domain, typesForSigning, message);
 
-                    logger.data('EIP-712 signature created:', signature);
+                    logger.data('EIP-712 signature created');
                     return signature;
                 } catch (error) {
                     logger.error('Error signing EIP-712 typed data:', error);

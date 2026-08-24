@@ -108,9 +108,12 @@ export async function authenticateWithSessionKey(ws, walletAddress, privateKey, 
             try {
                 const response = parseAnyRPCResponse(event.data);
 
-                // Log received auth message
-                logger.auth(`◀ Received: ${response.method || 'unknown'}`);
-                logger.data("Auth response", response);
+                // Log authentication metadata without exposing tokens or signatures.
+                logger.auth(`Received authentication response: ${response.method || 'unknown'}`);
+                logger.data("Auth response metadata", {
+                    method: response.method || 'unknown',
+                    hasJwtToken: Boolean(response.params?.jwtToken),
+                });
 
                 // Step 4: Handle auth_challenge
                 if (response.method === RPCMethod.AuthChallenge) {
@@ -151,7 +154,7 @@ export async function authenticateWithSessionKey(ws, walletAddress, privateKey, 
                 }
                 // Handle errors
                 else if (response.method === RPCMethod.Error) {
-                    logger.error("Authentication error:", response.params);
+                    logger.error("Authentication failed:", response.params?.error || "Unknown error");
                     cleanup();
                     ws.removeEventListener("message", handleAuthResponse);
                     reject(new Error(`Authentication failed: ${response.params?.error || "Unknown error"}`));
