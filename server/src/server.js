@@ -30,6 +30,8 @@
  */
 
 import 'dotenv/config';
+import { randomUUID } from 'node:crypto';
+import { getAddress, verifyMessage } from 'ethers';
 import { createWebSocketServer, sendError, startPingInterval } from './websocket/config.js';
 import { initializeRPCClient } from './nitrolite/client.js';
 import { createRoomManager } from './game/rooms.js';
@@ -47,6 +49,45 @@ const connections = new Map();
 
 // Track online users count
 let onlineUsersCount = 0;
+
+const ROOM_AUTH_CHALLENGE_TTL_MS = 5 * 60 * 1000;
+const roomAuthChallenges = new Map();
+
+function issueRoomAuthChallenge(ws) {
+  const challenge = `viper-duel-room:${randomUUID()}`;
+  const expiresAt = Date.now() + ROOM_AUTH_CHALLENGE_TTL_MS;
+  roomAuthChallenges.set(ws, { challenge, expiresAt });
+  ws.send(JSON.stringify({
+    type: 'auth:challenge',
+    challenge,
+    expiresAt,
+  }));
+}
+
+function verifyRoomJoin(ws, payload) {
+  const pending = roomAuthChallenges.get(ws);
+  if (!pending || pending.expiresAt <= Date.now()) {
+    roomAuthChallenges.delete(ws);
+    return { ok: false, error: 'Room authentication challenge expired' };
+  }
+
+  if (typeof payload?.identitySignature !== 'string' || payload.identitySignature.length === 0) {
+    return { ok: false, error: 'Room authentication signature is required' };
+  }
+
+  try {
+    const recoveredAddress = getAddress(verifyMessage(pending.challenge, payload.identitySignature));
+    const claimedAddress = getAddress(payload.eoa);
+    if (recoveredAddress !== claimedAddress) {
+      return { ok: false, error: 'Room authentication signature does not match the declared address' };
+    }
+  } catch {
+    return { ok: false, error: 'Room authentication signature is invalid' };
+  }
+
+  roomAuthChallenges.delete(ws);
+  return { ok: true, eoa: getAddress(payload.eoa) };
+}
 
 /**
  * Handles app session signature submission
@@ -244,7 +285,8 @@ const context = {
 
 wss.on('connection', (ws) => {
   logger.ws('Client connected');
-  
+  issueRoomAuthChallenge(ws);
+
   // Increment online users count and broadcast to all clients
   onlineUsersCount++;
   broadcastOnlineUsersCount();
@@ -261,9 +303,18 @@ wss.on('connection', (ws) => {
     // Process message based on type
     try {
       switch (data.type) {
-        case 'joinRoom':
-          await handleJoinRoom(ws, data.payload, context);
+        case 'joinRoom': {
+          const authentication = verifyRoomJoin(ws, data.payload);
+          if (!authentication.ok) {
+            sendError(ws, 'NOT_AUTHENTICATED', authentication.error);
+            break;
+          }
+          await handleJoinRoom(ws, data.payload, {
+            ...context,
+            authenticatedEoa: authentication.eoa,
+          });
           break;
+        }
         case 'startGame':
           await handleStartGame(ws, data.payload, context);
           break;
@@ -289,8 +340,11 @@ wss.on('connection', (ws) => {
   });
 
   // Handle disconnection
-  ws.on('close', () => {
+    ws.on('close', () => {
+    roomAuthChallenges.delete(ws);
+
     // Find and remove the player from any room
+
     for (const [eoa, connection] of connections.entries()) {
       if (connection.ws === ws) {
         const result = roomManager.leaveRoom(eoa);

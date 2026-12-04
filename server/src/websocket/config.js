@@ -16,9 +16,11 @@ export function createWebSocketServer() {
   const port = process.env.PORT || 8080;
   logger.system(`Creating WebSocket server on port ${port}`);
   
-  return new WebSocketServer({ 
-    host: '0.0.0.0', 
-    port 
+  return new WebSocketServer({
+    host: '0.0.0.0',
+    port,
+    // Keep the transport limit aligned with the server's JSON request limit.
+    maxPayload: 1024 * 1024,
   });
 }
 

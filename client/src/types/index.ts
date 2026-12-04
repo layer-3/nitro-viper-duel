@@ -69,6 +69,10 @@ export interface JoinRoomPayload {
   betAmount: BetAmount;
 }
 
+export interface AuthenticatedJoinRoomPayload extends JoinRoomPayload {
+  identitySignature: string;
+}
+
 // Direction change payload
 export interface DirectionPayload {
   roomId: string;
@@ -78,6 +82,7 @@ export interface DirectionPayload {
 // WebSocket message types
 export type WebSocketMessageType = 
   | 'joinRoom'
+  | 'auth:challenge'
   | 'startGame'
   | 'changeDirection'
   | 'getAvailableRooms'
@@ -104,9 +109,15 @@ export interface WebSocketMessage {
 
 // Client -> Server messages
 
+export interface AuthChallengeMessage extends WebSocketMessage {
+  type: 'auth:challenge';
+  challenge: string;
+  expiresAt: number;
+}
+
 export interface JoinRoomMessage extends WebSocketMessage {
   type: 'joinRoom';
-  payload: JoinRoomPayload;
+  payload: AuthenticatedJoinRoomPayload;
 }
 
 export interface StartGamePayload {
@@ -224,6 +235,7 @@ export interface AppSessionStartGameMessage extends WebSocketMessage {
 
 // Union type for all WebSocket messages
 export type WebSocketMessages =
+  | AuthChallengeMessage
   | JoinRoomMessage
   | StartGameMessage
   | DirectionChangeMessage

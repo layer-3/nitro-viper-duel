@@ -58,15 +58,12 @@ export function addAppSessionSignature(roomId, playerEOA, signature) {
 
   if (signature.length !== 132) {
     logger.warn(`Suspicious signature length from ${formattedAddress}: ${signature.length} (expected 132)`);
-    logger.data('Signature:', signature);
   }
 
-  // Store signature
+  // Store the signature without emitting key material to logs.
   pending.signatures.set(formattedAddress, signature);
 
-  logger.nitro(`✓ Signature added for room ${roomId} from ${formattedAddress}`);
-  logger.data(`  Signature: ${signature.substring(0, 20)}...${signature.substring(signature.length - 20)}`);
-  logger.data(`  Length: ${signature.length}`);
+  logger.nitro(`Signature added for room ${roomId} from ${formattedAddress}`);
   logger.nitro(`Total signatures collected: ${pending.signatures.size}/2`);
 
   // Return true only if we now have all 2 signatures
@@ -116,15 +113,9 @@ export async function createAppSessionWithSignatures(roomId) {
     logger.data(`  [2]: ${pending.serverAddress}`);
     logger.nitro('');
     logger.nitro('Signatures order (MUST match participants):');
-    logger.nitro(`  sig[0] for ${pending.participantA}:`);
-    logger.data(`    ${sigA}`);
-    logger.data(`    Length: ${sigA ? sigA.length : 'null'}`);
-    logger.nitro(`  sig[1] for ${pending.participantB}:`);
-    logger.data(`    ${sigB}`);
-    logger.data(`    Length: ${sigB ? sigB.length : 'null'}`);
-    logger.nitro(`  sig[2] for ${pending.serverAddress}:`);
-    logger.data(`    ${sigServer}`);
-    logger.data(`    Length: ${sigServer ? sigServer.length : 'null'}`);
+    logger.nitro(`  participant A signature present: ${Boolean(sigA)}`);
+    logger.nitro(`  participant B signature present: ${Boolean(sigB)}`);
+    logger.nitro(`  server signature present: ${Boolean(sigServer)}`);
     logger.nitro('');
     logger.nitro('⚠️  CRITICAL: Client must sign using SESSION KEY, not main wallet!');
     logger.nitro('⚠️  CRITICAL: Client must use createAppSessionMessage() from @yellow-org/sdk-compat');

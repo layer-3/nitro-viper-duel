@@ -13,14 +13,21 @@ import logger from '../../utils/logger.js';
  * @param {Object} payload - Request payload
  * @param {Object} context - Application context containing roomManager and connections
  */
-export async function handleJoinRoom(ws, payload, { roomManager, connections, sendError }) {
+export async function handleJoinRoom(ws, payload, { roomManager, connections, sendError, authenticatedEoa }) {
+  if (typeof authenticatedEoa !== 'string') {
+    return sendError(ws, 'NOT_AUTHENTICATED', 'A verified room identity is required');
+  }
+
+  const authenticatedPayload = { ...payload, eoa: authenticatedEoa };
+
   // Validate payload
-  const validation = validateJoinRoomPayload(payload);
+  const validation = validateJoinRoomPayload(authenticatedPayload);
   if (!validation.success) {
     return sendError(ws, 'INVALID_PAYLOAD', validation.error);
   }
 
-  const { roomId, eoa, betAmount = 0 } = payload;
+  const { roomId, betAmount = 0 } = authenticatedPayload;
+  const eoa = authenticatedEoa;
   console.log(`Processing ${validation.isCreating ? 'CREATE' : 'JOIN'} request for EOA: ${eoa}, roomId: ${roomId || 'NEW'}, betAmount: ${betAmount}`);
 
   // Validate bet amount
